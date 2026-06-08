@@ -7,6 +7,7 @@ import LineChart   from "./components/LineChart";
 import VolumeChart from "./components/VolumeChart";
 import RSIChart    from "./components/RSIChart";
 import MACDChart   from "./components/MACDChart";
+import PredictionCompareChart from "./components/PredictionCompareChart";
 
 // ── API Base URL ─────────────────────────────────────────────────────────────
 const API = process.env.REACT_APP_API_URL || "http://localhost:8000";
@@ -55,8 +56,8 @@ export default function App() {
   const [error,      setError]      = useState("");
   const [activeTab,  setActiveTab]  = useState("price");
   const [showBoll,   setShowBoll]   = useState(false);
-  const [showSMA20,  setShowSMA20]  = useState(true);
-  const [showSMA50,  setShowSMA50]  = useState(true);
+  const [showSMA30,  setShowSMA30]  = useState(true);
+  const [showSMA90,  setShowSMA90]  = useState(true);
 
   // ── Fetch stock OHLCV ──────────────────────────────────────────────────────
   const fetchStock = async (sym) => {
@@ -120,10 +121,28 @@ export default function App() {
     fetchStock(sym);
   };
 
+  const downloadHistoricalData = () => {
+    if (!rows.length) return;
+    const header = ["Date,Open,High,Low,Close,Volume"].join(",");
+    const csv = rows
+      .map((r) => `${r.date},${r.open},${r.high},${r.low},${r.close},${r.volume}`)
+      .join("\r\n");
+    const blob = new Blob([header + "\r\n" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${ticker}_historical_data.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   useEffect(() => { fetchStock("AAPL"); }, []);
 
   // ── Derived values ─────────────────────────────────────────────────────────
   const rows   = stockData?.data || [];
+  const reversedRows = [...rows].reverse();
   const curr   = rows[rows.length - 1];
   const prev   = rows[rows.length - 2];
   const chg    = curr && prev ? (curr.close - prev.close).toFixed(2)                      : null;
@@ -268,6 +287,19 @@ export default function App() {
 
             <button
               style={{
+                ...s.btn("linear-gradient(135deg,#0f766e,#14b8a6)"),
+                border:"1px solid #14b8a655",
+                opacity: rows.length ? 1 : 0.5,
+                cursor: rows.length ? "pointer" : "not-allowed",
+              }}
+              onClick={downloadHistoricalData}
+              disabled={!rows.length}
+            >
+              ⬇️ Download CSV
+            </button>
+
+            <button
+              style={{
                 ...s.btn("linear-gradient(135deg,#7c3aed,#a855f7)"),
                 marginLeft:"auto",
                 border:"1px solid #a855f755",
@@ -310,8 +342,8 @@ export default function App() {
                               gap:"8px", flexWrap:"wrap" }}>
                   {[
                     ["Bollinger Bands", showBoll,  setShowBoll ],
-                    ["SMA 20",          showSMA20, setShowSMA20],
-                    ["SMA 50",          showSMA50, setShowSMA50],
+                    ["SMA 30",          showSMA30, setShowSMA30],
+                    ["SMA 90",          showSMA90, setShowSMA90],
                   ].map(([label, val, setter]) => (
                     <button key={label} onClick={() => setter(!val)}
                       style={{ background: val ? "#1e2d45" : "transparent",
@@ -331,8 +363,8 @@ export default function App() {
               <div style={{ display:"flex", gap:"14px",
                             flexWrap:"wrap", marginBottom:"10px" }}>
                 <span style={{ fontSize:"11px", color:"#3b82f6" }}>● Closing Price</span>
-                {showSMA20 && <span style={{ fontSize:"11px", color:"#f59e0b" }}>● SMA 20</span>}
-                {showSMA50 && <span style={{ fontSize:"11px", color:"#10b981" }}>● SMA 50</span>}
+                {showSMA30 && <span style={{ fontSize:"11px", color:"#f59e0b" }}>● SMA 30</span>}
+                {showSMA90 && <span style={{ fontSize:"11px", color:"#10b981" }}>● SMA 90</span>}
                 {showBoll  && <span style={{ fontSize:"11px", color:"#6366f1" }}>● Bollinger Bands</span>}
                 {predicted && <span style={{ fontSize:"11px", color:"#a855f7" }}>◉ AI Prediction</span>}
               </div>
@@ -342,8 +374,8 @@ export default function App() {
             {activeTab === "price"  && (
               <LineChart data={rows}
                 showBollinger={showBoll}
-                showSMA20={showSMA20}
-                showSMA50={showSMA50}
+                showSMA30={showSMA30}
+                showSMA90={showSMA90}
                 predictedPrice={predicted?.predicted_price} />
             )}
             {activeTab === "volume" && <VolumeChart data={rows} />}
@@ -378,8 +410,8 @@ export default function App() {
                   </tr>
                 </thead>
                 <tbody>
-                  {[...rows].reverse().map((row, i) => {
-                    const prev = [...rows].reverse()[i + 1];
+                  {reversedRows.map((row, i) => {
+                    const prev = reversedRows[i + 1];
                     const chg  = prev ? row.close - prev.close : 0;
                     const isUp = chg >= 0;
                     return (
@@ -417,6 +449,22 @@ export default function App() {
               </table>
             </div>
           </div>
+
+          {/* Prediction Comparison Chart */}
+          {predicted && (
+            <div style={{ ...s.card, marginTop:"16px" }}>
+              <div style={{ display:"flex", justifyContent:"space-between",
+                            alignItems:"center", marginBottom:"12px" }}>
+                <h3 style={{ margin:0, fontSize:"15px", fontWeight:700, color:"#e2e8f0" }}>
+                  📉 Original Price vs Prediction
+                </h3>
+                <span style={{ fontSize:"11px", color:"#8892a4" }}>
+                  Comparison of actual close and generated next-day price
+                </span>
+              </div>
+              <PredictionCompareChart data={rows} predictedPrice={predicted.predicted_price} />
+            </div>
+          )}
 
           {/* Footer */}
           <div style={{ background:"#0d1117", border:"1px solid #1e2d45",

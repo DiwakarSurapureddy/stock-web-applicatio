@@ -1,3 +1,6 @@
+#cd backend
+#uvicorn main:app --reload --port 8000
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse

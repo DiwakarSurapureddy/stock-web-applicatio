@@ -1,5 +1,5 @@
 // LineChart.jsx
-// Displays: Closing Price Line, SMA 20, SMA 50, Bollinger Bands, AI Predicted Price
+// Displays: Closing Price Line, SMA 30, SMA 90, Bollinger Bands, AI Predicted Price
 
 import React from "react";
 
@@ -32,8 +32,8 @@ export function computeBollinger(closes, period = 20) {
 const LineChart = ({
   data = [],
   showBollinger = false,
-  showSMA20 = true,
-  showSMA50 = true,
+  showSMA30 = true,
+  showSMA90 = true,
   predictedPrice = null,
   width = 700,
   height = 240,
@@ -46,8 +46,8 @@ const LineChart = ({
 
   const closes = data.map((d) => d.close);
   const boll   = showBollinger ? computeBollinger(closes) : null;
-  const sma20  = showSMA20    ? computeSMA(closes, 20)   : null;
-  const sma50  = showSMA50    ? computeSMA(closes, 50)   : null;
+  const sma30  = showSMA30    ? computeSMA(closes, 30)   : null;
+  const sma90  = showSMA90    ? computeSMA(closes, 90)   : null;
 
   // Value range
   const allVals = [...closes];
@@ -128,11 +128,11 @@ const LineChart = ({
       })()}
 
       {/* SMA Lines */}
-      {sma20 && (
-        <path d={buildPath(sma20)} fill="none" stroke="#f59e0b" strokeWidth="1.5" />
+      {sma30 && (
+        <path d={buildPath(sma30)} fill="none" stroke="#f59e0b" strokeWidth="1.5" />
       )}
-      {sma50 && (
-        <path d={buildPath(sma50)} fill="none" stroke="#10b981" strokeWidth="1.5" />
+      {sma90 && (
+        <path d={buildPath(sma90)} fill="none" stroke="#10b981" strokeWidth="1.5" />
       )}
 
       {/* Price Area Fill */}
@@ -145,18 +145,19 @@ const LineChart = ({
       {/* Main Price Line */}
       <path d={buildPath(closes)} fill="none" stroke="#3b82f6" strokeWidth="2" />
 
-      {/* AI Prediction Point */}
+      {/* AI Predicted Price Comparison Line */}
       {predictedPrice && (() => {
-        const px = xScale(data.length - 1) + 34;
-        const py = yScale(+predictedPrice);
-        const cy = yScale(closes[closes.length - 1]);
+        const lastX = xScale(data.length - 1);
+        const lastY = yScale(closes[closes.length - 1]);
+        const predX = Math.min(width - pad.right - 10, lastX + 28);
+        const predY = yScale(+predictedPrice);
+        const predictionPath = `M${lastX.toFixed(1)},${lastY.toFixed(1)} L${predX.toFixed(1)},${predY.toFixed(1)}`;
         return (
           <>
-            <line x1={xScale(data.length - 1)} y1={cy} x2={px} y2={py}
-                  stroke="#a855f7" strokeWidth="2" strokeDasharray="5,3" />
-            <circle cx={px} cy={py} r="5" fill="#a855f7" />
-            <text x={px + 8} y={py + 4} fill="#a855f7" fontSize="11" fontWeight="bold">
-              ${predictedPrice}
+            <path d={predictionPath} fill="none" stroke="#a855f7" strokeWidth="2" strokeDasharray="6,4" />
+            <circle cx={predX} cy={predY} r="5" fill="#a855f7" stroke="#fff" strokeWidth="1" />
+            <text x={predX + 8} y={predY + 4} fill="#a855f7" fontSize="11" fontWeight="700">
+              Predicted ${predictedPrice}
             </text>
           </>
         );
