@@ -399,7 +399,7 @@ export default function App() {
                 <thead>
                   <tr style={{ position:"sticky", top:0, background:"#0a0e1a", zIndex:1 }}>
                     {["Date","Open","High","Low","Close","Volume","Change"].map(h => (
-                      <th key={h} style={{ padding:"10px 12px", textAlign:"right",
+                      <th key={h} style={{ padding:"10px 12px",
                                            color:"#8892a4", fontWeight:600,
                                            borderBottom:"1px solid #1e2d45",
                                            whiteSpace:"nowrap",
